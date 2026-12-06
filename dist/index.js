@@ -539,13 +539,13 @@ function setupTestEnv(version, jdksource, customizedSdkUrl, sdkdir, buildList, t
             moveParallelListToTKG();
         }
         // Get Dependencies, using /*zip*/dependents.zip to avoid loop every available files
-        let dependents = yield tc.downloadTool('https://ci.adoptopenjdk.net/view/all/job/test.getDependency/lastSuccessfulBuild/artifact//*zip*/dependents.zip');
+        let dependents = yield tc.downloadTool('https://ci.adoptium.net/job/test.getDependency/lastSuccessfulBuild/artifact//*zip*/dependents.zip');
         yield exec.exec(`unzip -j ${dependents} -d ${process.env.GITHUB_WORKSPACE}/aqa-tests/TKG/lib`);
         if (buildList.includes('system')) {
             if (aqasystemtestsRepo && aqasystemtestsRepo.length !== 0) {
                 getAqaSystemTestsRepo(aqasystemtestsRepo);
             }
-            dependents = yield tc.downloadTool('https://ci.adoptopenjdk.net/view/all/job/systemtest.getDependency/lastSuccessfulBuild/artifact/*zip*/dependents.zip');
+            dependents = yield tc.downloadTool('https://ci.adoptium.net/job/systemtest.getDependency/lastSuccessfulBuild/artifact/*zip*/dependents.zip');
             // System.dependency has different levels of archive structures archive/systemtest_prereqs/*.*
             // None of io.mv, io.cp and exec.exec can mv directories as expected (mv archive/ ./). Move subfolder systemtest_prereqs instead.
             const dependentPath = yield tc.extractZip(dependents, `${process.env.GITHUB_WORKSPACE}/`);
