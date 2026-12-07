@@ -538,19 +538,23 @@ function setupTestEnv(version, jdksource, customizedSdkUrl, sdkdir, buildList, t
         if (target.includes('-f parallelList.mk')) {
             moveParallelListToTKG();
         }
-        // Get Dependencies, using /*zip*/dependents.zip to avoid loop every available files
-        let dependents = yield tc.downloadTool('https://ci.adoptopenjdk.net/view/all/job/test.getDependency/lastSuccessfulBuild/artifact//*zip*/dependents.zip');
-        yield exec.exec(`unzip -j ${dependents} -d ${process.env.GITHUB_WORKSPACE}/aqa-tests/TKG/lib`);
+        // Get Dependencies using TKG getDependencies.pl, which downloads from maven central and ci.adoptium.net
+        const aqaTestsDir = `${process.env.GITHUB_WORKSPACE}/aqa-tests`;
+        const getDependencies = `${aqaTestsDir}/TKG/scripts/getDependencies.pl`;
+        yield exec.exec('perl', [getDependencies, '-path', `${aqaTestsDir}/TKG/lib`, '-task', 'default', '-curlOpts', '-L']);
         if (buildList.includes('system')) {
             if (aqasystemtestsRepo && aqasystemtestsRepo.length !== 0) {
                 getAqaSystemTestsRepo(aqasystemtestsRepo);
             }
-            dependents = yield tc.downloadTool('https://ci.adoptopenjdk.net/view/all/job/systemtest.getDependency/lastSuccessfulBuild/artifact/*zip*/dependents.zip');
-            // System.dependency has different levels of archive structures archive/systemtest_prereqs/*.*
-            // None of io.mv, io.cp and exec.exec can mv directories as expected (mv archive/ ./). Move subfolder systemtest_prereqs instead.
-            const dependentPath = yield tc.extractZip(dependents, `${process.env.GITHUB_WORKSPACE}/`);
-            yield io.mv(`${dependentPath}/archive/systemtest_prereqs`, `${process.env.GITHUB_WORKSPACE}/aqa-tests`);
-            yield io.rmRF(`${dependentPath}/archive`);
+            // With BUILD_TYPE=systemtest, the dependencies are downloaded to <path>/systemtest_prereqs
+            const env = {};
+            for (const [key, value] of Object.entries(process.env)) {
+                if (value !== undefined) {
+                    env[key] = value;
+                }
+            }
+            env['BUILD_TYPE'] = 'systemtest';
+            yield exec.exec('perl', [getDependencies, '-path', aqaTestsDir, '-task', 'default', '-curlOpts', '-L'], { env });
         }
     });
 }
